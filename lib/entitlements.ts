@@ -225,7 +225,11 @@ export const getEntitlements = cache(
     supabase: SupabaseClient<Database>,
     clinicId: string,
   ): Promise<Entitlements> => {
-    const [{ data: subscription }, { data: addonRows }] = await Promise.all([
+    const [
+      { data: subscription },
+      { data: addonRows },
+      { data: isSuperAdmin },
+    ] = await Promise.all([
       supabase
         .from("subscriptions")
         .select("*, plan:subscription_plans(*)")
@@ -238,6 +242,7 @@ export const getEntitlements = cache(
         .select("status, quantity, addon:addons(slug)")
         .eq("clinic_id", clinicId)
         .eq("status", "active"),
+      supabase.rpc("is_super_admin"),
     ]);
 
     const sub = (subscription as Subscription | null) ?? null;
@@ -250,11 +255,6 @@ export const getEntitlements = cache(
         : null;
 
     const granting = isGranting(sub);
-    const features = granting
-      ? (plan?.features ?? [])
-          .filter((feature) => feature?.included === true)
-          .map((feature) => feature.key)
-      : [];
 
     const addons: string[] = [];
     const addonQuantity: Record<string, number> = {};
@@ -264,6 +264,47 @@ export const getEntitlements = cache(
       addons.push(slug);
       addonQuantity[slug] = (addonQuantity[slug] ?? 0) + (row.quantity ?? 1);
     }
+
+    // Super Admin (a `platform_admins` row) is the developer/operator account:
+    // it sees every module the product has — every plan feature key, every
+    // add-on slug — and unlimited seats, regardless of the clinic's own plan.
+    // Real clinics are untouched; their gates stay driven by `plan.features`.
+    if (isSuperAdmin === true) {
+      const [{ data: planRows }, { data: addonCatalog }] = await Promise.all([
+        supabase.from("subscription_plans").select("features"),
+        supabase.from("addons").select("slug"),
+      ]);
+
+      const allFeatures = new Set<string>();
+      for (const row of planRows ?? []) {
+        const planFeatures =
+          (row as { features?: { key: string }[] | null }).features ?? [];
+        for (const feature of planFeatures) {
+          if (feature?.key) allFeatures.add(feature.key);
+        }
+      }
+
+      const allAddons = new Set<string>(addons);
+      for (const row of addonCatalog ?? []) {
+        if (row.slug) allAddons.add(row.slug);
+      }
+
+      return {
+        plan: plan ?? null,
+        subscription: sub,
+        hasActiveSubscription: true,
+        features: [...allFeatures],
+        addons: [...allAddons],
+        addonQuantity,
+        limits: { doctorSeats: null, teamSeats: null },
+      };
+    }
+
+    const features = granting
+      ? (plan?.features ?? [])
+          .filter((feature) => feature?.included === true)
+          .map((feature) => feature.key)
+      : [];
 
     return {
       plan: plan ?? null,

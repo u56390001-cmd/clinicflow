@@ -262,15 +262,26 @@ export async function middleware(request: NextRequest) {
     if (requirement && setupState) {
       const entitlements = await readEntitlements(supabase, setupState.clinicId);
       if (!isRouteAllowed(entitlements, pathname)) {
-        const url = request.nextUrl.clone();
-        url.pathname = APP_ROUTES.app.billing;
-        url.search = "";
-        url.searchParams.set(
-          "upgrade",
-          requirement.feature ?? requirement.addon ?? requirement.label,
-        );
-        url.searchParams.set("from", pathname);
-        return NextResponse.redirect(url);
+        // A Super Admin (platform_admins row) is never locked out of a module:
+        // the dev/operator account tests every module directly. Only checked
+        // when a route is actually locked, so normal traffic pays nothing.
+        const { data: platformAdmin } = await supabase
+          .from("platform_admins")
+          .select("user_id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (!platformAdmin) {
+          const url = request.nextUrl.clone();
+          url.pathname = APP_ROUTES.app.billing;
+          url.search = "";
+          url.searchParams.set(
+            "upgrade",
+            requirement.feature ?? requirement.addon ?? requirement.label,
+          );
+          url.searchParams.set("from", pathname);
+          return NextResponse.redirect(url);
+        }
       }
     }
   }
