@@ -31,6 +31,7 @@ const NAV_ITEM_PERMISSIONS: Record<string, Permission> = {
   [APP_ROUTES.app.calendar]: "appointments:read",
   [APP_ROUTES.app.inbox]: "appointments:read",
   [APP_ROUTES.app.patients]: "patients:read",
+  [APP_ROUTES.app.medicalRecords]: "patients:read",
   [APP_ROUTES.app.patientBilling]: "billing:read",
   [APP_ROUTES.app.doctors]: "staff:manage",
   [APP_ROUTES.app.aiSettings]: "settings:manage",

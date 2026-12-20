@@ -58,6 +58,7 @@ export const APP_ROUTES = {
     calendar: "/app/calendar",
     inbox: "/app/inbox",
     patients: "/app/patients",
+    medicalRecords: "/app/medical-records",
     services: "/app/services",
     doctors: "/app/doctors",
     availability: "/app/availability",
@@ -109,6 +110,7 @@ export const APP_NAV_SECTIONS = [
       { label: "Calendar", href: APP_ROUTES.app.calendar },
       { label: "Inbox", href: APP_ROUTES.app.inbox },
       { label: "Patients", href: APP_ROUTES.app.patients },
+      { label: "Medical Records", href: APP_ROUTES.app.medicalRecords },
     ],
   },
   {
