@@ -310,6 +310,12 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
 }
 
 function PatientDataCard({ patient }: { patient: PatientDirectoryRow }) {
+  const p = patient as PatientDirectoryRow & {
+    pay_type?: string | null;
+    id_card_no?: string | null;
+    insurance_provider?: string | null;
+    insured_id?: string | null;
+  };
   const address = [patient.address?.line1, patient.address?.line2, patient.address?.city || patient.city, patient.address?.state, patient.address?.postalCode].filter(Boolean).join(", ") || patient.city;
   return (
     <CardShell title="Patient Data" icon={UserRound} className="xl:min-h-full">
@@ -318,10 +324,10 @@ function PatientDataCard({ patient }: { patient: PatientDirectoryRow }) {
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">Personal information</p>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
             <Field label="Name" value={patient.name} />
-            <Field label="Patient ID" value={<span className="font-mono text-[13px]">{patient.patient_code ?? "—"}</span>} />
-            <Field label="Pay type" value={patient.pay_type ? patient.pay_type.replace(/_/g, " ") : null} />
+            <Field label="Patient ID" value={<span className="font-mono text-[13px]">{patient.patient_code ?? "-"}</span>} />
+            <Field label="Pay type" value={p.pay_type ? p.pay_type.replace(/_/g, " ") : null} />
             <Field label="Blood group" value={patient.blood_group} />
-            <Field label="ID card no" value={patient.id_card_no} />
+            <Field label="ID card no" value={p.id_card_no ?? null} />
             <Field label="Phone" value={patient.phone} />
             <div className="col-span-2"><Field label="Address" value={address} /></div>
             <div className="col-span-2"><Field label="Email" value={<span className="break-all">{patient.email}</span>} /></div>
@@ -330,8 +336,8 @@ function PatientDataCard({ patient }: { patient: PatientDirectoryRow }) {
         <div className="border-t border-hairline-soft pt-4">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">Insurance information</p>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-            <Field label="Insurance" value={patient.insurance_provider} />
-            <Field label="Insured ID" value={patient.insured_id} />
+            <Field label="Insurance" value={p.insurance_provider ?? null} />
+            <Field label="Insured ID" value={p.insured_id ?? null} />
           </dl>
         </div>
       </div>
@@ -548,10 +554,10 @@ function PrintSheet({ clinic, patient, visit, vitals }: { clinic: { name: string
           <p><span className="font-medium text-text-primary">Phone:</span> {patient?.phone ?? "—"}</p>
         </div>
         <div className="space-y-1">
-          <p><span className="font-medium text-text-primary">Age/Gender:</span> {[patient?.age != null ? `${patient.age} yrs` : null, patient?.gender].filter(Boolean).join(" / ") || "—"}</p>
-          <p><span className="font-medium text-text-primary">Insurance:</span> {patient?.insurance_provider ?? "—"}{patient?.insured_id ? ` (${patient.insured_id})` : ""}</p>
-          <p><span className="font-medium text-text-primary">Address:</span> {[patient?.address?.line1, patient?.address?.city || patient?.city].filter(Boolean).join(", ") || "—"}</p>
-          <p><span className="font-medium text-text-primary">Visit status:</span> {visit ? labelStatus(visit.status) : "—"}</p>
+          <p><span className="font-medium text-text-primary">Age/Gender:</span> {[patient?.age != null ? `${patient.age} yrs` : null, patient?.gender].filter(Boolean).join(" / ") || "-"}</p>
+          <p><span className="font-medium text-text-primary">Insurance:</span> {(patient as (PatientDirectoryRow & { insurance_provider?: string | null; insured_id?: string | null }) | null)?.insurance_provider ?? "-"}{(patient as (PatientDirectoryRow & { insurance_provider?: string | null; insured_id?: string | null }) | null)?.insured_id ? ` (${(patient as (PatientDirectoryRow & { insurance_provider?: string | null; insured_id?: string | null }) | null)?.insured_id})` : ""}</p>
+          <p><span className="font-medium text-text-primary">Address:</span> {[patient?.address?.line1, patient?.address?.city || patient?.city].filter(Boolean).join(", ") || "-"}</p>
+          <p><span className="font-medium text-text-primary">Visit status:</span> {visit ? labelStatus(visit.status) : "-"}</p>
         </div>
       </div>
 
