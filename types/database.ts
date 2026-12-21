@@ -2670,6 +2670,10 @@ export type Subscription = {
   status: SubscriptionStatus;
   current_period_start: string | null;
   current_period_end: string | null;
+  /** Explicit admin override; NULL means use the plan limit. */
+  doctor_seat_override: number | null;
+  /** Explicit admin override; NULL means use the plan limit. */
+  team_seat_override: number | null;
   created_at: string;
   updated_at: string;
 };
@@ -4169,6 +4173,8 @@ export type Database = {
           status?: SubscriptionStatus;
           current_period_start?: string | null;
           current_period_end?: string | null;
+          doctor_seat_override?: number | null;
+          team_seat_override?: number | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -4179,6 +4185,8 @@ export type Database = {
           status?: SubscriptionStatus;
           current_period_start?: string | null;
           current_period_end?: string | null;
+          doctor_seat_override?: number | null;
+          team_seat_override?: number | null;
           created_at?: never;
           updated_at?: string;
         };

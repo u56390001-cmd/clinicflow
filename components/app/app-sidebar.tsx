@@ -51,21 +51,6 @@ type NavSection = {
   items: ReadonlyArray<{ label: string; href: string }>;
 };
 
-/**
- * Platform-admin section. These routes are not part of `APP_NAV_SECTIONS`
- * because they are only meaningful to a platform admin — a clinic member must
- * never see them.
- */
-const ADMIN_NAV_SECTION: NavSection = {
-  label: "Administration",
-  items: [
-    { label: "Subscriptions", href: APP_ROUTES.app.adminSubscriptions },
-    { label: "Registrations", href: APP_ROUTES.app.adminRegistrations },
-    { label: "Payment submissions", href: APP_ROUTES.app.adminBilling },
-    { label: "Payment methods", href: APP_ROUTES.app.adminPaymentMethods },
-  ],
-};
-
 function filterSectionsForRole(role: ClinicRole | null): readonly NavSection[] {
   if (!role || FULL_NAV_ROLES.includes(role)) {
     return APP_NAV_SECTIONS.map((section) => ({
@@ -91,7 +76,6 @@ export async function AppSidebar() {
   // Role drives nav visibility. `getCurrentClinic` is React-`cache`d, so the
   // header/page have already paid for this query in the same request.
   let role: ClinicRole | null = null;
-  let isPlatformAdmin = false;
   let entitlements = null;
   try {
     const supabase = await createClient();
@@ -99,17 +83,6 @@ export async function AppSidebar() {
     role = access?.role ?? null;
     if (access) {
       entitlements = await getEntitlements(supabase, access.clinic.id);
-    }
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      const { data: admin } = await supabase
-        .from("platform_admins")
-        .select("user_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      isPlatformAdmin = !!admin;
     }
   } catch {
     role = null;
@@ -142,10 +115,6 @@ export async function AppSidebar() {
   }));
 
   return (
-    <AppSidebarShell
-      sections={
-        isPlatformAdmin ? [...withLocks, ADMIN_NAV_SECTION] : withLocks
-      }
-    />
+    <AppSidebarShell sections={withLocks} />
   );
 }

@@ -130,7 +130,7 @@ export const APP_NAV_SECTIONS = [
       { label: "Integrations", href: APP_ROUTES.app.integrations },
       { label: "Add-ons", href: APP_ROUTES.app.addons },
       { label: "WhatsApp Setup", href: APP_ROUTES.app.whatsapp },
-      { label: "Billing", href: APP_ROUTES.app.billing },
+      { label: "Subscriptions", href: APP_ROUTES.app.billing },
       { label: "Settings", href: APP_ROUTES.app.settings },
     ],
   },

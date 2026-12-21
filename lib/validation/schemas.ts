@@ -1730,6 +1730,89 @@ export const rejectionSchema = z.object({
     .max(4000, "Reason must be 4000 characters or fewer."),
 });
 
+const subscriptionDateInput = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date.")]);
+
+const subscriptionSeatInput = z.union([
+  z.literal(""),
+  z.coerce
+    .number({ message: "Seat limit must be a number." })
+    .int("Seat limit must be a whole number.")
+    .min(0, "Seat limit cannot be negative.")
+    .max(10000, "Seat limit is too large."),
+]);
+
+export const subscriptionUpdateSchema = z
+  .object({
+    subscriptionId: uuid("Missing subscription id."),
+    planId: uuid("Select a plan."),
+    status: z.enum(
+      [
+        "pending_payment",
+        "payment_submitted",
+        "under_review",
+        "approved",
+        "active",
+        "expiring",
+        "expired",
+        "rejected",
+      ],
+      { message: "Select a valid subscription status." },
+    ),
+    currentPeriodStart: subscriptionDateInput,
+    currentPeriodEnd: subscriptionDateInput,
+    doctorSeats: subscriptionSeatInput,
+    teamSeats: subscriptionSeatInput,
+    note: z
+      .string()
+      .trim()
+      .max(4000, "Note must be 4000 characters or fewer.")
+      .optional()
+      .or(z.literal("")),
+  })
+  .superRefine((value, ctx) => {
+    const startProvided = value.currentPeriodStart !== "";
+    const endProvided = value.currentPeriodEnd !== "";
+    if (startProvided !== endProvided) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["currentPeriodEnd"],
+        message: "Provide both period dates, or leave both empty.",
+      });
+      return;
+    }
+    if (!startProvided || !endProvided) return;
+
+    const start = new Date(`${value.currentPeriodStart}T00:00:00.000Z`);
+    const end = new Date(`${value.currentPeriodEnd}T00:00:00.000Z`);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["currentPeriodEnd"],
+        message: "Use a valid period date.",
+      });
+    } else if (start.getTime() > end.getTime()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["currentPeriodEnd"],
+        message: "Period end must be on or after the start date.",
+      });
+    }
+  })
+  .transform((value) => ({
+    subscriptionId: value.subscriptionId,
+    planId: value.planId,
+    status: value.status,
+    currentPeriodStart: value.currentPeriodStart
+      ? new Date(`${value.currentPeriodStart}T00:00:00.000Z`).toISOString()
+      : null,
+    currentPeriodEnd: value.currentPeriodEnd
+      ? new Date(`${value.currentPeriodEnd}T00:00:00.000Z`).toISOString()
+      : null,
+    doctorSeatOverride: value.doctorSeats === "" ? null : value.doctorSeats,
+    teamSeatOverride: value.teamSeats === "" ? null : value.teamSeats,
+    note: value.note ?? "",
+  }));
+
 export const submissionStatusFilterSchema = z.object({
   status: z
     .enum(["pending", "approved", "rejected"], {
